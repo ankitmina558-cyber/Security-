@@ -1,60 +1,66 @@
 # Yuta Bot — Telegram 18+ Content Auto-Remover
 
-Group me bheje gaye stickers/photos ko scan karta hai aur 18+ (NSFW) content
-milne par turant delete kar deta hai. Detection poori tarah local model
-(NudeNet) se hota hai — koi paid API nahi, koi daily/monthly limit nahi.
+Scans stickers/photos sent in a group and instantly deletes 18+ (NSFW)
+content. Detection runs fully on a local model (NudeNet) — no paid API and
+no daily/monthly limits.
 
 ## Setup
 
-1. **BotFather se token lo**
-   Telegram me @BotFather ko message karo, `/newbot` se naya bot banao,
-   token copy karo.
+1. **Get a token from BotFather**
+   Message @BotFather, create a bot with `/newbot`, and copy the token.
 
-2. **Dependencies install karo**
+2. **Install dependencies**
    ```
    pip install -r requirements.txt
    ```
-   (Pehli baar chalne par NudeNet apna model file khud download karega —
-   internet chahiye hoga sirf first run me.)
+   (On first run NudeNet downloads its model file — internet is needed for
+   the first run only. ffmpeg for video stickers is bundled via
+   `imageio-ffmpeg`, so no system install is needed.)
 
-3. **Token set karo**
+3. **Set environment variables**
    ```
    export BOT_TOKEN="123456:ABC-your-token"
+   export OWNER_ID="your_telegram_user_id"   # optional, restricts /setstart to you
+   export DATA_DIR="/data"                   # optional, where the /start message is saved
    ```
 
-4. **Bot chalao**
+4. **Run the bot**
    ```
    python bot.py
    ```
 
-5. **Group me setup**
-   - Bot ko group me add karo
-   - Bot ko **Admin** banao
-   - Sirf **"Delete Messages"** permission on karo (baaki optional)
+5. **Group setup**
+   - Add the bot to your group
+   - Make the bot an **Admin**
+   - Enable only the **"Delete Messages"** permission (others optional)
 
-Bas. Ab bot 24/7 har sticker/photo scan karega, NSFW milte hi delete kar dega.
+The bot will now scan every sticker/photo 24/7 and delete NSFW content.
 
-## Settings (bot.py ke top par)
+## Custom /start message
 
-- `NSFW_LABELS` — kaunse labels ko "18+" maanna hai (default: exposed body parts)
-- `CONFIDENCE_THRESHOLD` — kitna confident model ko hona chahiye (0.55 default;
-  badhane se false-positive kam honge, ghatane se detection zyada strict hoga)
+In the bot's DM:
 
-## Hosting (free)
+- Reply to a photo or a text message with `/setstart`, or
+- Send a photo with the caption `/setstart`, or
+- Send `/setstart your text here`
 
-- **FadeHost** ya jo bhi free host pehle se use ho raha hai — pehle RAM check
-  karo (NudeNet ko kam se kam ~300-500MB chahiye).
-- **Oracle Cloud Always Free** — zyada reliable, 1GB+ RAM free milta hai,
-  heavy model ke liye better.
+From then on, `/start` sends exactly that photo/text. If nothing is set,
+`/start` sends nothing.
 
-## Note
+On Railway the filesystem resets on every redeploy. To keep the saved
+message, add a **Volume** mounted at `/data` and set `DATA_DIR=/data`.
 
-- **Video stickers (.webm)** ab bhi scan hote hain — bot unka pehla frame
-  nikal kar check karta hai. Iske liye host par **ffmpeg installed** hona
-  zaroori hai (zyada free hosts me already hota hai; agar nahi hai to host
-  ke package manager se install karna hoga, ya logs me "ffmpeg not installed"
-  error dikhega).
-- **Animated (.tgs / Lottie) stickers** abhi bhi skip hote hain — ye format
-  alag hai aur frame extraction ka tareeka alag chahiye.
-- Bot ke paas "Delete Messages" permission na ho to delete fail hoga
-  (log me error dikhega).
+## Settings (top of bot.py)
+
+- `NSFW_LABELS` — which labels count as "18+"
+- `CONFIDENCE_THRESHOLD` — how confident the model must be (higher = fewer
+  false positives, lower = stricter detection)
+
+## Notes
+
+- **Video stickers (.webm)** are scanned by extracting the first frame with
+  ffmpeg (bundled through `imageio-ffmpeg`).
+- **Animated (.tgs / Lottie) stickers** are still skipped — different format,
+  needs a different frame extraction method.
+- Without the "Delete Messages" permission, deleting will fail (an error is
+  shown in the logs).
